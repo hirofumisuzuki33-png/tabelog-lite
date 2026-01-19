@@ -6,13 +6,14 @@ import { validateReviewInput } from '@/lib/validation';
 // GET /api/stores/[id]/reviews - 口コミ一覧取得
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { searchParams } = new URL(request.url);
     const sort = (searchParams.get('sort') || 'new') as 'new' | 'high';
 
-    const reviews = await reviewOperations.getByStoreId(params.id, sort);
+    const reviews = await reviewOperations.getByStoreId(id, sort);
     return NextResponse.json(reviews);
   } catch (error) {
     console.error('Error fetching reviews:', error);
@@ -26,9 +27,11 @@ export async function GET(
 // POST /api/stores/[id]/reviews - 口コミ投稿
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+    
     // レート制限チェック（30秒に1回まで）
     const fingerprint = getClientFingerprint(request);
     const rateLimit = checkRateLimit(`review:${fingerprint}`, 1, 30000);
@@ -52,7 +55,7 @@ export async function POST(
     }
 
     const review = await reviewOperations.create({
-      storeId: params.id,
+      storeId: id,
       rating: body.rating,
       title: body.title || null,
       body: body.body,

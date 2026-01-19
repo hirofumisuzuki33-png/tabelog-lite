@@ -6,10 +6,11 @@ import { validateStoreInput } from '@/lib/validation';
 // GET /api/stores/[id] - 店舗詳細取得
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const store = await storeOperations.getById(params.id);
+    const { id } = await params;
+    const store = await storeOperations.getById(id);
     
     if (!store) {
       return NextResponse.json(
@@ -31,9 +32,11 @@ export async function GET(
 // PATCH /api/stores/[id] - 店舗更新
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+    
     // レート制限チェック（1分に1回まで）
     const fingerprint = getClientFingerprint(request);
     const rateLimit = checkRateLimit(`edit:${fingerprint}`, 1, 60000);
@@ -45,7 +48,7 @@ export async function PATCH(
       );
     }
 
-    const store = await storeOperations.getById(params.id);
+    const store = await storeOperations.getById(id);
     if (!store) {
       return NextResponse.json(
         { error: 'Store not found' },
@@ -65,11 +68,11 @@ export async function PATCH(
     }
 
     // 更新実行
-    const updatedStore = await storeOperations.update(params.id, body);
+    const updatedStore = await storeOperations.update(id, body);
 
     // 編集ログ記録
     await editLogOperations.create({
-      storeId: params.id,
+      storeId: id,
       patch: JSON.stringify(body),
       clientFingerprint: fingerprint,
     });
